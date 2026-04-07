@@ -1,0 +1,51 @@
+Project Overview
+This is a premium energy consumption analytics dashboard that visualises energy usage data and provides machine learning predictions for energy consumption. The application combines a Flask backend with a Dash frontend, offering interactive data visualisation, filtering capabilities, and real-time predictions using trained ML models.
+
+Repository Structure
+text
+├── app.py                 # Main Flask/Dash application
+├── preprocessing.py       # Data cleaning and feature engineering script
+├── style.py              # Custom styling and colour schemes
+├── layouts/
+│   └── layout.py         # Page layouts (index, temperature, renewable, prediction)
+├── callbacks/
+│   └── callback.py       # Interactive callbacks and page routing
+├── data/
+│   └── energy_consumption_clean.csv  # Cleaned dataset
+├── model/
+│   ├── model_lr.pkl      # Linear regression model
+│   └── model_rf.pkl      # Random forest model
+└── energy_consumption.csv # Raw source data
+Backend Component
+app.py initialises a Flask server that hosts both the Dash application and a REST API endpoint. The Flask server runs on port 5000. The Dash application is integrated with the Flask server, sharing the same process. The server loads the cleaned energy consumption dataset from data/energy_consumption_clean.csv and performs additional preprocessing including timestamp parsing, extracting hour, month, and day-of-week features, and creating a type_jour column distinguishing weekends from weekdays. HVAC status is mapped from numeric values to "ON"/"OFF" strings.
+
+Machine Learning Models
+The application loads two pre-trained models from the model/ directory. model_lr.pkl is a linear regression model. model_rf.pkl is a random forest model. Both models are loaded using joblib. If either model file is missing, predictions are disabled and an error message is returned. The models predict energy consumption based on input features including temperature, humidity, occupancy, square footage, HVAC usage, and lighting usage.
+
+Prediction API Endpoint
+/predict_energy is a POST endpoint that accepts JSON input with the following parameters: Temperature (float), Humidity (float), Occupancy (integer, 0 or 1), SquareFootage (float), HVACUsage_On (integer, 0 or 1), and LightingUsage_On (integer, 0 or 1). The endpoint creates a single-row DataFrame with these features, runs predictions using both the linear regression and random forest models, and returns a JSON response containing prediction_lr, prediction_rf, and a success boolean. If models are not loaded or an error occurs, an error message is returned with a 500 status code.
+
+Data Preprocessing
+preprocessing.py is a standalone script that converts the raw energy_consumption.csv file into the cleaned version used by the dashboard. It converts the Timestamp column to datetime, extracts Hour, Day, and Month features, converts categorical columns (HVACUsage, LightingUsage, DayOfWeek, Holiday) to strings, applies one-hot encoding using pd.get_dummies(), converts boolean columns to integers, and saves the result as energy_consumption_clean.csv.
+
+Dash Frontend
+The Dash application uses dash_bootstrap_components with the DARKLY theme. The app layout is a single html.Div containing a dcc.Location component for URL routing and an empty div with id page-content that is dynamically filled based on the current URL. The suppress_callback_exceptions parameter is set to True to allow dynamic page loading.
+
+Page Layouts
+The application includes four main pages defined in layouts/layout.py. index_layout is the dashboard homepage showing key performance indicators and summary charts. temp_layout focuses on temperature-related energy consumption analysis. renewable_layout displays renewable energy data and metrics. prediction_layout provides an interactive form where users can input parameters and receive predictions from both ML models.
+
+Callbacks
+callbacks/callback.py contains two registration functions. register_callbacks handles interactive features including chart updates, filter changes, and prediction form submissions. register_page_routing manages URL-based navigation, returning the appropriate layout based on the pathname from dcc.Location. The routing function maps URLs like "/", "/temperature", "/renewable", and "/prediction" to their respective layouts.
+
+Styling
+style.py defines a premium colour palette. The background colour is #0C1519 (dark teal). Card backgrounds use #162127. The primary text and accent colour is #CF9D7B (warm beige/gold). Secondary colour is #724B39 (burnt orange). Cards have rounded corners (12px radius), a subtle border, and a transition effect on hover. KPI values use a large font size (2.5rem) with bold weight and white colour. Plot backgrounds are fully transparent.
+
+Dependencies
+The backend requires Flask, Flask-CORS, pandas, and joblib. The frontend uses Dash, dash-bootstrap-components, and plotly for visualisations. The machine learning models were trained using scikit-learn (linear regression and random forest). The application runs on Python 3.x.
+
+Installation and Usage
+Install required packages using pip: flask, pandas, dash, dash-bootstrap-components, plotly, joblib, scikit-learn. Run the preprocessing script first to generate the cleaned dataset: python preprocessing.py. Then start the main application with python app.py. The dashboard will be available at http://127.0.0.1:5000. The prediction API endpoint accepts POST requests at http://127.0.0.1:5000/predict_energy with JSON payloads.
+
+Data Features
+The cleaned dataset includes timestamp information, energy consumption values, temperature, humidity, occupancy status, square footage, HVAC usage indicators, lighting usage indicators, and derived temporal features including hour, month, day, and weekend/weekday classification.
+
